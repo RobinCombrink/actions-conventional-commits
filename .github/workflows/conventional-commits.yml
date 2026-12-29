@@ -42,6 +42,28 @@ jobs:
           fi
           echo "commits=$BEFORE..$AFTER" >> "$GITHUB_OUTPUT"
 
+      - name: Refuse a commit carrying a co-author trailer
+        if: steps.range.outputs.commits != ''
+        shell: bash
+        env:
+          COMMITS: ${{ steps.range.outputs.commits }}
+          POLICY_REPOSITORY: ${{ job.workflow_repository }}
+          POLICY_SHA: ${{ job.workflow_sha }}
+        run: |
+          matcher="$RUNNER_TEMP/co-author-trailers.awk"
+          curl -fsSL -o "$matcher" "https://raw.githubusercontent.com/$POLICY_REPOSITORY/$POLICY_SHA/co-author-trailers.awk"
+          refused=0
+          commits=$(git log --format=%H "$COMMITS")
+          for commit in $commits; do
+            trailers=$(git log -1 --format=%B "$commit" | awk -f "$matcher")
+            [ -z "$trailers" ] && continue
+            refused=1
+            while IFS= read -r trailer; do
+              echo "::error::$commit carries a co-author trailer: $trailer"
+            done <<< "$trailers"
+          done
+          exit "$refused"
+
       - uses: crate-ci/committed@02af07ed1d11ad69a96ab75f08c9831a4e2c00da # v1.1.12
         if: steps.range.outputs.commits != ''
         with:

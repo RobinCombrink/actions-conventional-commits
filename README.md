@@ -48,3 +48,7 @@ Dependabot bumps SHA and comment together.
   full Conventional Commits type set (`feat fix docs style refactor perf test build ci chore
   revert`), bot authors ignored, merge commits not linted.
   A caller-local `committed.toml` overrides the shared config if you need to diverge.
+- A commit whose message carries a `Co-authored-by` trailer, in any letter case, is refused in
+  every caller, naming the commit and the trailer line. `committed` cannot express a trailer
+  ban, so a step of its own checks the same range; a line starting `#`, an indented line and
+  prose mentioning co-authoring are not trailers.
